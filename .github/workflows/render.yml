@@ -1,0 +1,44 @@
+name: Render Arabic Cartoon Episode
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_file:
+        description: "Episode JSON file"
+        required: true
+        default: "episodes/ep01_paper_kite.json"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip studio package
+        run: |
+          for f in *.zip; do unzip -o "$f"; done
+
+      - name: Install FFmpeg and Arabic Fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core libraqm-dev libfribidi-dev libharfbuzz-dev
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Render Episode Video
+        run: python3 scripts/render_episode.py --episode "${{ inputs.episode_file }}"
+
+      - name: Upload Final Episode MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: episode-1-paper-kite
+          path: output/*.mp4
+          retention-days: 30
+          
